@@ -38,6 +38,20 @@ export function desktopJournalFileLockFingerprint(root, arch) {
   return hash.digest('hex')
 }
 
+/**
+ * Fingerprint the Windows journal-lock source so cached binaries invalidate when it changes.
+ */
+export function windowsJournalFileLockFingerprint(root, arch) {
+  const hash = createHash('sha256').update(arch)
+  for (const file of [
+    'native/journal-file-lock/main.c',
+    'config/scripts/native-build/build-journal-file-lock.mjs'
+  ]) {
+    hash.update('\0').update(readFileSync(join(root, file)))
+  }
+  return hash.digest('hex')
+}
+
 function reuseDesktopBuild(output, arch, stamp, fingerprint) {
   if (!existsSync(output) || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== fingerprint) {
     return false
@@ -104,6 +118,17 @@ export function buildJournalFileLock(
     writeFileSync(stamp, fingerprint)
     return output
   }
+  if (windows) {
+    const stamp = `${output}.sha256`
+    const fingerprint = windowsJournalFileLockFingerprint(root, arch)
+    const outputSha = existsSync(output)
+      ? createHash('sha256').update(readFileSync(output)).digest('hex')
+      : ''
+    if (existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === `${fingerprint}:${outputSha}`) {
+      return output
+    }
+    rmSync(stamp, { force: true })
+  }
   const args = windows
     ? [
         '/nologo',
@@ -148,6 +173,13 @@ export function buildJournalFileLock(
   })
   if (result.code !== 0) {
     throw new Error(`journal lock build failed: ${result.stderr}${result.stdout}`)
+  }
+  if (windows) {
+    const outputSha = createHash('sha256').update(readFileSync(output)).digest('hex')
+    writeFileSync(
+      `${output}.sha256`,
+      `${windowsJournalFileLockFingerprint(root, arch)}:${outputSha}`
+    )
   }
   return output
 }
