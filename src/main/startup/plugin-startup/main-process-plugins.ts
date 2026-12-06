@@ -12,6 +12,7 @@ import { getCatalogManagingTeams } from '../../plugins/catalog/plugin-marketplac
 import { createLazyPluginMarketplaceServicesLoader } from './lazy-plugin-marketplace-services'
 import { LazyPluginAutoUpdater } from './lazy-plugin-auto-updater'
 import { isPluginAutoUpdateOn } from '../../../shared/plugins/catalog/plugin-update-policy'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 import { getPluginsDataDir } from '../../plugins/discovery/plugin-discovery'
 import { bundledPluginRootForApp } from '../../plugins/bootstrap/plugin-bundled-bootstrap'
 import { resolvePluginHostEntryPath } from '../../plugins/workers/parent-process/plugin-host-process'
@@ -65,6 +66,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
     pluginsDataDir,
     // Why packaged only (like the safety list): dev and e2e runs must not reach the network unasked.
     isFetchAllowed: () =>
+      !isOfflineMode() &&
       store.getSettings().pluginSystemEnabled === true &&
       (app.isPackaged || process.env.ORCA_PLUGIN_INSTALL_STATS === '1')
   })
@@ -87,6 +89,9 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   })
   core.ensurePluginMarketplaceServices = ensureMarketplaceServices
   const requestOfficialMarketplaceSeed = (): void => {
+    if (isOfflineMode()) {
+      return
+    }
     if (
       store.getSettings().pluginSystemEnabled !== true ||
       core.ensurePluginMarketplaceServices !== ensureMarketplaceServices
@@ -159,7 +164,7 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
   // Why packaged only (like the safety list): dev and e2e runs must not update fixtures unasked.
   const autoUpdateScheduled = app.isPackaged || process.env.ORCA_PLUGIN_AUTO_UPDATE === '1'
   const syncPluginAutoUpdate = (runNow: boolean): void => {
-    if (!autoUpdateScheduled) {
+    if (isOfflineMode() || !autoUpdateScheduled) {
       return
     }
     const enabled =

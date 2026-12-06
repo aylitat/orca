@@ -7,6 +7,7 @@ import {
 } from '../../../shared/plugins/catalog/plugin-kill-list'
 import { PluginKillListStore } from './plugin-kill-list-store'
 import { fetchBoundedJson } from './plugin-bounded-json-fetch'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 
 export const PLUGIN_KILL_LIST_URL = 'https://orca.dev/plugins/kill-list.json'
 const PLUGIN_KILL_LIST_DOWNLOAD_LIMIT = 4 * 1024 * 1024
@@ -132,6 +133,9 @@ export class PluginKillListService {
   }
 
   private async performRefresh(): Promise<PluginKillList> {
+    if (isOfflineMode()) {
+      return this.currentList ?? emptyKillList()
+    }
     await this.initialize()
     const fetched = pluginKillListSchema.parse(await this.fetcher())
     if (isPluginKillListTooFarInFuture(fetched)) {

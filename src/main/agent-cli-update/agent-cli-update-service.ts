@@ -35,6 +35,7 @@ import { AGENT_CLI_PRODUCT_NAMES } from '../../shared/agent-launch/installation/
 import { notifyAgentCliUpdateFinished } from './agent-cli-update-events'
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
+import { isOfflineMode } from '../../shared/network/offline-mode'
 
 export {
   announceAgentCliUpdatesFinished,
@@ -162,6 +163,9 @@ export async function checkAgentCliUpdates(
   settings: AgentCliUpdateSettings,
   requested: readonly string[] = LEGACY_AGENT_CLI_UPDATE_AGENTS
 ): Promise<Required<AgentCliUpdateCheckResult>> {
+  if (isOfflineMode()) {
+    return { updates: [], current: [] }
+  }
   if (settings.checkAgentCliUpdates === false) {
     return { updates: [], current: [] }
   }

@@ -21,14 +21,15 @@ export function normalizeAutomaticUpdateMode(
 ): AutomaticUpdateMode {
   const explicitMode = isAutomaticUpdateMode(mode) ? mode : null
   if (!explicitMode) {
-    return legacyAutomaticUpdates === true ? 'auto' : 'notify'
+    // Local/offline builds must not check the network on startup; default to fully off.
+    return legacyAutomaticUpdates === true ? 'auto' : 'off'
   }
   if (
     typeof legacyAutomaticUpdates === 'boolean' &&
     legacyAutomaticUpdates !== (explicitMode === 'auto')
   ) {
     // Older builds only write the legacy boolean, so disagreement means it was written later.
-    return legacyAutomaticUpdates ? 'auto' : 'notify'
+    return legacyAutomaticUpdates ? 'auto' : 'off'
   }
   return explicitMode
 }

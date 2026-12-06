@@ -6,6 +6,7 @@ import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-upda
 import { isTeamUpdatesDisabled, requiredMinimumVersion } from '../releases/updater-release-policy'
 import { UpdaterState as BaseUpdaterState } from './updater-state'
 import { isMacInstallerReady } from '../mac-install/updater-mac-install'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 
 export abstract class UpdaterStatus extends BaseUpdaterState {
   protected isTeamUpdatesDisabled(): boolean {
@@ -13,13 +14,16 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
   }
 
   protected getEffectiveAutomaticUpdateMode(): AutomaticUpdateMode {
+    if (isOfflineMode()) {
+      return 'off'
+    }
     const team = this.getTeamUpdatePolicy?.()
     const currentVersion = app.getVersion()
     if (isTeamUpdatesDisabled(team, currentVersion)) {
       return 'off'
     }
     const localMode =
-      this.getAutomaticUpdateMode?.() ?? (this.getAutomaticUpdates?.() ? 'auto' : 'notify')
+      this.getAutomaticUpdateMode?.() ?? (this.getAutomaticUpdates?.() ? 'auto' : 'off')
     if (
       localMode === 'off' &&
       (team?.forceUpdates === true || requiredMinimumVersion(team, currentVersion) !== undefined)
