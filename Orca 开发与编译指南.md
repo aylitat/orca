@@ -34,6 +34,8 @@ Node 版本边界：服务端/worker/打包依赖目标 Node 24；兼容 launche
 
 `mobile/pnpm-lock.yaml` 变化时，重新执行 `pnpm -C mobile install --frozen-lockfile`。
 
+`mobile/` 被根 `pnpm-workspace.yaml` 显式排除（独立 workspace / lockfile，避免 `ERR_PNPM_UNUSED_PATCH`），所以根 workspace 的 `pnpm --filter mobile ...` 匹配不到它——所有 mobile 命令一律用 `pnpm -C mobile <script>` 或在 `mobile/` 目录内执行。
+
 ## 2. 开发模式（dev）
 
 | 命令                    | 作用                                                                        | 定义位置           |
@@ -97,7 +99,35 @@ build-workspace-packages.mjs
 - 本地安装使用 pnpm 全局虚拟 store（`~/pnpm/store`），不要在 home 目录保留 `node_modules`；用 `ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0` 退出该模式。
 - 版本升级、tag 与发版由维护者通过 Cut Release workflow 管理，不要自行改版本号（`CONTRIBUTING.md:69`）。
 
-## 4. PR 前标准检查
+## 4. 手机端编译
+
+`mobile/` 的安装与生成产物是手机端编译的前置条件。切分支/tag 后先在 `mobile/` 重新安装，触发 `postinstall` 的 5 个脚本生成 gitignore 的构建产物（`terminal-webview-engine*` / `mermaid-page-engine.generated.ts` / `katex-page-style.generated.ts` / `terminal-webview-document-script.generated.ts` / `locales-compressed/`）：
+
+```bash
+pnpm -C mobile install --frozen-lockfile
+# install 未触发 postinstall 时补跑：
+pnpm -C mobile run postinstall
+```
+
+遗漏这步时，`pnpm build:mobile-web` 会报 `Could not resolve "./mermaid-page-engine.generated"`——该文件由 `mobile/scripts/build-mermaid-page-engine.mjs` 生成，不属于 git 跟踪内容。
+
+编译入口：
+
+| 命令                        | 作用                                                | 定义位置                 |
+| --------------------------- | --------------------------------------------------- | ------------------------ |
+| `pnpm run build:mobile-web` | 手机端 Web bundle（桌面打包流程的一环，根目录执行） | `package.json:175`       |
+| `pnpm -C mobile start`      | Expo 开发服务器                                     | `mobile/package.json:7`  |
+| `pnpm -C mobile android`    | 编译并运行到 Android 模拟器/设备                    | `mobile/package.json:8`  |
+| `pnpm -C mobile ios`        | 编译并运行到 iOS 模拟器（需 macOS）                 | `mobile/package.json:9`  |
+| `pnpm -C mobile typecheck`  | 手机端类型检查                                      | `mobile/package.json:13` |
+
+单独验证手机端 Web 产物（比跑完整 `build:unpack` 快）：
+
+```bash
+pnpm run build:mobile-web
+```
+
+## 5. PR 前标准检查
 
 在 `mobile/` 安装之后，运行与 CI 相同的检查（`CONTRIBUTING.md:40`）：
 
@@ -110,13 +140,18 @@ pnpm build
 
 增量检查：`pnpm check:changed`（仓库 gate，跑 format/lint/typecheck/受影响测试/ratchet，只打印失败；通过后会被缓存）。重复 typecheck 用 `pnpm tc`（或 `pnpm tc:node`、`pnpm tc:web`、`pnpm tc:cli`），编辑共享测试后跑 `pnpm tc:node`。
 
-## 5. 最短路径速查
+## 6. 最短路径速查
 
 ```bash
 # 本地开发
 pnpm install
 pnpm -C mobile install --frozen-lockfile
 pnpm dev
+
+# 只编译手机端
+pnpm run build:mobile-web          # Web bundle（根目录）
+pnpm -C mobile android             # 原生 Android
+pnpm -C mobile start               # Expo dev server
 
 # 打正式包（当前 Windows 平台）
 pnpm build:release
