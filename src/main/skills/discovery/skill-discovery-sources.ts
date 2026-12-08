@@ -35,26 +35,7 @@ function source(
   providers: SkillProvider[],
   owner: AgentType | null
 ): SkillScanRoot {
-  return {
-    id,
-    sourceId:
-      sourceKind === 'bundled'
-        ? 'orca-bundled'
-        : sourceKind === 'plugin'
-          ? `plugin:${id}`
-          : id.includes('agents')
-            ? `shared-agents:${id.startsWith('repo-') ? 'repo' : 'home'}`
-            : id.startsWith('repo-')
-              ? `provider:${id.slice('repo-'.length).split('-')[0]}:repo`
-              : id.startsWith('home-')
-                ? `provider:${id.slice('home-'.length).split('-')[0]}:home`
-                : undefined,
-    label,
-    path,
-    sourceKind,
-    providers,
-    owner
-  }
+  return { id, label, path, sourceKind, providers, owner }
 }
 
 // Why: Claude has its own SkillProvider tag; every other agent shares agent-skills.

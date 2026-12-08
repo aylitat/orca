@@ -9,6 +9,11 @@ import {
 } from '../../app-server/codex-app-server-session'
 import type { CodexStructuredPermissionPolicy } from '../../../../shared/agent-launch/permissions/codex-permission-policy'
 
+import {
+  botLinkedSkillsAllowed,
+  orcaBundledSkillsAllowed
+} from '../../../../shared/skills/discovery/skill-source-gate'
+
 /** Bound local setup requests so optional visuals do not delay the first prompt indefinitely. */
 export const CODEX_VISUALS_SETUP_BUDGET_MS = 2_000
 
@@ -33,10 +38,16 @@ export function isCodexSkillRootsUnsupported(error: unknown): boolean {
 export function codexSkillRoots(roots: {
   visualsSkillsRoot?: string
   linkedSkillsRoot?: string
+  /** The user's ticked skill sources; when given, an unticked source's root is left out. */
+  enabledSkillSources?: readonly string[]
 }): string[] {
   return [
-    ...(roots.visualsSkillsRoot ? [roots.visualsSkillsRoot] : []),
-    ...(roots.linkedSkillsRoot ? [roots.linkedSkillsRoot] : [])
+    ...(roots.visualsSkillsRoot && orcaBundledSkillsAllowed(roots.enabledSkillSources)
+      ? [roots.visualsSkillsRoot]
+      : []),
+    ...(roots.linkedSkillsRoot && botLinkedSkillsAllowed(roots.enabledSkillSources)
+      ? [roots.linkedSkillsRoot]
+      : [])
   ]
 }
 
@@ -121,6 +132,7 @@ type CodexSkillRootsLaunch = {
   cwd: string
   visuals?: NativeChatVisualsLaunch | null
   linkedSkillsRoot?: string
+  enabledSkillSources?: readonly string[]
   permissionPolicy?: CodexStructuredPermissionPolicy
 }
 
@@ -132,7 +144,8 @@ export async function prepareCodexThreadSkills(
   const { visuals } = launch
   const roots = codexSkillRoots({
     ...(visuals ? { visualsSkillsRoot: visuals.skill.skillsRoot } : {}),
-    ...(launch.linkedSkillsRoot ? { linkedSkillsRoot: launch.linkedSkillsRoot } : {})
+    ...(launch.linkedSkillsRoot ? { linkedSkillsRoot: launch.linkedSkillsRoot } : {}),
+    ...(launch.enabledSkillSources ? { enabledSkillSources: launch.enabledSkillSources } : {})
   })
   if (roots.length === 0) {
     return { threadConfig: null, rootsTaken: false }

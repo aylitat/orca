@@ -4,6 +4,7 @@ import { isTaskProvider } from '../../work-items/task-providers'
 import { TASK_VIEW_PRESET_IDS } from '../../work-items/task-preset-query'
 import type { TaskProvider } from '../../work-items/task-providers'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
+import { normalizeDisabledTuiAgents } from '../../agent-launch/catalog/tui-agent-selection'
 import {
   normalizeTuiAgentArgsRecord,
   normalizeTuiAgentEnvRecord
@@ -125,6 +126,10 @@ export const SettingsUpdate = lazyZodSchema(() =>
         .transform((value) =>
           value === null || value === 'blank' || isTuiAgent(value) ? value : undefined
         )
+        .optional(),
+      disabledTuiAgents: z
+        .unknown()
+        .transform((value) => normalizeDisabledTuiAgents(value))
         .optional(),
       enabledSkillSources: z.array(z.string()).optional(),
       legacySkillSourcesSnapshot: z.array(z.string()).optional(),

@@ -1,6 +1,10 @@
 // What decides which commands and skills Claude loads. A chat's launch and its resting `/` probe
 // both take these, so the menu at rest lists what the chat would load.
 import type { NativeChatSkillRoot } from '../../../native-chat/native-chat-skill-roots'
+import {
+  botLinkedSkillsAllowed,
+  orcaBundledSkillsAllowed
+} from '../../../../shared/skills/discovery/skill-source-gate'
 import { claudeStructuredLaunchArgs } from './claude-structured-launch-args'
 
 export const CLAUDE_DEFAULT_SETTING_SOURCES = ['user', 'project', 'local'] as const
@@ -22,19 +26,25 @@ export function claudeDiscoveryOptions(input: {
    *  chat's own scratch folder, for its launch only, which holds the chat's output, not skills. */
   visuals?: { pluginDir: string | null; scratchDirectory?: string } | null
   linkedRoot?: NativeChatSkillRoot | null
+  /** The user's ticked skill sources; when given, an unticked source's folders are left out. */
+  enabledSkillSources?: readonly string[]
 }): ClaudeDiscoveryOptions {
+  const linkedRoot = botLinkedSkillsAllowed(input.enabledSkillSources) ? input.linkedRoot : null
+  const visuals = orcaBundledSkillsAllowed(input.enabledSkillSources)
+    ? input.visuals
+    : input.visuals && { pluginDir: null, scratchDirectory: input.visuals.scratchDirectory }
   const configured = claudeStructuredLaunchArgs(input.configuredArgs)
   return {
     additionalDirectories: [
       ...configured.additionalDirectories,
       ...(input.attachmentDirectory ? [input.attachmentDirectory] : []),
-      ...(input.visuals?.scratchDirectory ? [input.visuals.scratchDirectory] : []),
+      ...(visuals?.scratchDirectory ? [visuals.scratchDirectory] : []),
       // The bot's skill-only folder, even empty: Claude loads its .claude/skills links and picks up
       // later ones (checked on 2.1.319), and it holds no project settings, plugins or commands.
-      ...(input.linkedRoot ? [input.linkedRoot.pluginDir] : [])
+      ...(linkedRoot ? [linkedRoot.pluginDir] : [])
     ],
-    ...(input.visuals?.pluginDir
-      ? { plugins: [{ type: 'local' as const, path: input.visuals.pluginDir }] }
+    ...(visuals?.pluginDir
+      ? { plugins: [{ type: 'local' as const, path: visuals.pluginDir }] }
       : {}),
     settingSources: [...CLAUDE_DEFAULT_SETTING_SOURCES],
     extraArgs: configured.extraArgs

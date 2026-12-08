@@ -3,8 +3,16 @@ import { realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, relative, sep } from 'node:path'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { isSkillSourceEnabled } from '../../../shared/skills/discovery/skills'
+import {
+  isSkillSourceEnabled,
+  type DiscoveredSkill,
+  type SkillDiscoveryResult,
+  type SkillDiscoverySource,
+  type SkillSourceKind
+} from '../../../shared/skills/discovery/skills'
 import { buildSkillDiscoverySources, type SkillScanRoot } from './skill-discovery-sources'
+import { mergeScannedSkill, type ScannedSkill } from './skill-scan-merge'
+import { withSkillSourceId } from './skill-source-ids'
 import { withoutLinkedDefaultHomes } from './skill-relocated-home-roots'
 import {
   sortDiscoveredSkills,
@@ -93,8 +101,6 @@ function readLastKnownRootScan(key: string): ScannedSkill[] {
   return retained.skills
 }
 
-type ScannedSkill = DiscoveredSkill & { canonicalSkillFilePath: string }
-
 async function scanRoot(
   root: SkillScanRoot,
   signal: AbortSignal,
@@ -178,39 +184,6 @@ async function scanRootShared(
   }
 }
 
-function mergeScannedSkill(seen: Map<string, DiscoveredSkill>, skill: ScannedSkill): void {
-  // Deduplicate canonical files but retain every contributing root for per-agent visibility.
-  const existing = seen.get(skill.canonicalSkillFilePath)
-  if (!existing) {
-    const { canonicalSkillFilePath, ...publicSkill } = skill
-    // Cached scan objects are shared; copy their arrays into each caller's result.
-    seen.set(canonicalSkillFilePath, {
-      ...publicSkill,
-      providers: [...publicSkill.providers],
-      rootPaths: [skill.rootPath]
-    })
-    return
-  }
-  if (existing.rootPaths && !existing.rootPaths.includes(skill.rootPath)) {
-    existing.rootPaths.push(skill.rootPath)
-  }
-  if (
-    basename(skill.directoryPath) === skill.name &&
-    bundledSkillNames(existing.name).slice(1).includes(basename(existing.directoryPath))
-  ) {
-    existing.directoryPath = skill.directoryPath
-    existing.skillFilePath = skill.skillFilePath
-  }
-  // Merge all provider tags for visibility, using a fresh array so cached roots and sibling skills stay unchanged.
-  const mergedProviders = [...existing.providers]
-  for (const provider of skill.providers) {
-    if (!mergedProviders.includes(provider)) {
-      mergedProviders.push(provider)
-    }
-  }
-  existing.providers = mergedProviders
-}
-
 export async function discoverSkills(args: {
   signal?: AbortSignal
   repos?: Repo[]
@@ -221,6 +194,7 @@ export async function discoverSkills(args: {
   linkedSkillsFolder?: string
   refresh?: boolean
   names?: string[]
+  sourceKinds?: SkillSourceKind[]
   enabledSkillSources?: readonly string[]
   /**
    * A user act (Share) may read stopped WSL distros' folders: 'all', those on named distros, or only
@@ -263,11 +237,14 @@ export async function discoverSkills(args: {
       ? await splitStoppedWslDistroRoots(candidateRoots, mayReadStopped)
       : { readable: candidateRoots, unavailable: [] }
   // Fold only roots that may be touched, so a relocated home in a stopped distro stays down.
-  const roots = (
-    await waitForPromiseWithSignal(withoutLinkedDefaultHomes(readable), args.signal)
-  )
+  const roots = (await waitForPromiseWithSignal(withoutLinkedDefaultHomes(readable), args.signal))
+    .map(withSkillSourceId)
     .filter((root) => rootMayContainSourceKind(root, args.sourceKinds))
-    .filter((root) => isSkillSourceEnabled(root.sourceId, args.enabledSkillSources))
+    .filter(
+      (root) =>
+        args.enabledSkillSources === undefined ||
+        isSkillSourceEnabled(root.sourceId, args.enabledSkillSources)
+    )
   args.signal?.throwIfAborted()
   const summaryReads: SkillSummaryReads = new Map()
   const scans = await waitForPromiseWithSignal(
