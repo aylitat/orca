@@ -31,6 +31,7 @@ import {
   isBrowserExtensionBusy,
   withBrowserExtensionLock
 } from '../installation/browser-extension-mutation-lock'
+import { isOfflineMode } from '../../../../shared/network/offline-mode'
 
 /**
  * Background updates for store installs. Request shape follows electron-chrome-web-store's
@@ -269,7 +270,8 @@ export async function reviewHeldBrowserExtensionUpdate(
 let checking = false
 
 export async function checkForBrowserExtensionUpdates(): Promise<void> {
-  if (checking || !isBrowserExtensionSupportEnabled()) {
+  // Local patch: offline mode never contacts the extension web store.
+  if (checking || isOfflineMode() || !isBrowserExtensionSupportEnabled()) {
     return
   }
   checking = true

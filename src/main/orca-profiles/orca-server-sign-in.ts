@@ -16,6 +16,7 @@ import {
   type SignInProvider,
   type SignInResult
 } from './orca-server-sign-in-run'
+import { isOfflineMode } from '../../shared/network/offline-mode'
 
 export type { OrcaServerSignInDeps } from './orca-server-sign-in-run'
 
@@ -138,6 +139,10 @@ export class OrcaServerSignIn {
   }
 
   async refreshIfSignedIn(): Promise<void> {
+    // Local patch: offline mode never refreshes the account session remotely.
+    if (isOfflineMode()) {
+      return
+    }
     if (this.deps.account.getAuthStatus().state !== 'connected') {
       return
     }

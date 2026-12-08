@@ -8,9 +8,14 @@ import {
 } from '../lifecycle/updater-state'
 import { isTeamUpdatesDisabled, type TeamUpdatePolicy } from '../releases/updater-release-policy'
 import { UpdaterBuildSelection } from '../releases/updater-build-selection'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 
 export abstract class UpdaterNudge extends UpdaterBuildSelection {
   protected async checkForUpdateNudge(): Promise<void> {
+    // Local patch: offline mode never polls the remote nudge feed.
+    if (isOfflineMode()) {
+      return
+    }
     if (!app.isPackaged) {
       return
     }

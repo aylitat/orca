@@ -6,6 +6,7 @@ import {
 } from '../../shared/file-content/node-bounded-file-reader'
 import { getVersionChannel, MAIN_RELEASE_REPO } from '../../shared/updater/release-channel'
 import { writePluginFileAtomically } from '../plugins/installation/plugin-atomic-file-write'
+import { isOfflineMode } from '../../shared/network/offline-mode'
 
 const REFRESH_INTERVAL_MS = 4 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 30_000
@@ -150,7 +151,8 @@ export class ReleaseAssetPolicyLiveUpdater<P extends { revision: number }> {
 
   async start(): Promise<void> {
     this.stop()
-    if (!this.deps.isPackaged) {
+    // Local patch: offline mode never fetches the remote release-asset policy.
+    if (!this.deps.isPackaged || isOfflineMode()) {
       return
     }
     this.channel = releaseAssetPolicyChannelForAppVersion(this.deps.appVersion)

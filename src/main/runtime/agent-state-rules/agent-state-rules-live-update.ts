@@ -21,6 +21,7 @@ import {
   type AgentStateRulesBundle
 } from './agent-state-rules-bundle'
 import { AGENT_STATE_RULES_ENGINE_VERSION } from './agent-state-rules-schema'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 
 const REFRESH_INTERVAL_MS = 4 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 30_000
@@ -133,7 +134,8 @@ export class AgentStateRulesLiveUpdater {
     // An app update may have bundled rules newer than the cache.
     this.downloaded = cached && cached.version > BUNDLED_AGENT_STATE_RULES_VERSION ? cached : null
     this.activate()
-    if (run.channel) {
+    // Local patch: offline mode keeps cached/bundled rules and never downloads.
+    if (run.channel && !isOfflineMode()) {
       this.timer = setInterval(() => void this.refresh(), REFRESH_INTERVAL_MS)
       this.timer.unref?.()
       await this.refresh()

@@ -1,11 +1,16 @@
 import { RateLimitServiceExplicitProviderCycles } from './service-explicit-provider-cycles'
 import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
 import { MIN_REFETCH_MS } from './service-types'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 
 type FetchCycle = (signal: AbortSignal) => Promise<void>
 
 export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplicitProviderCycles {
   protected async fetchAll(options?: { force?: boolean }): Promise<void> {
+    // Local patch: offline mode skips automatic polling; only user-forced refreshes proceed.
+    if (!options?.force && isOfflineMode()) {
+      return
+    }
     // Antigravity runs on its own lane so slow `agy` CLI probes never serialize other providers.
     if (options?.force || !this.isFetching || !this.antigravityFetchStartedRecently()) {
       void this.fetchAntigravityOnly({ force: options?.force ?? false }).catch(() => {})
