@@ -16,6 +16,7 @@ import { WorktreeVisibilityDefaultsUpdate } from '../workspaces/worktree-visibil
 import { WorkspaceCleanupRulesParam } from '../workspace-cleanup/workspace-cleanup-policy-params'
 import { AGENT_CHAT_PERMISSION_MODES } from '../../agent-launch/permissions/agent-chat-permission-mode'
 import { PR_AUTO_REFRESH_CADENCES } from '../../source-control/hosted-review/review-refresh-policy'
+import { normalizeEnabledSkillSources } from '../../skills/discovery/skills'
 import { HOST_OWNED_SETTING_UPDATE_SHAPE } from '../../settings/host-owned-settings'
 
 export const TaskProviderParam = lazyZodSchema(() =>
@@ -131,8 +132,8 @@ export const SettingsUpdate = lazyZodSchema(() =>
         .unknown()
         .transform((value) => normalizeDisabledTuiAgents(value))
         .optional(),
-      enabledSkillSources: z.array(z.string()).optional(),
-      legacySkillSourcesSnapshot: z.array(z.string()).optional(),
+      enabledSkillSources: z.unknown().transform(normalizeEnabledSkillSources).optional(),
+      legacySkillSourcesSnapshot: z.unknown().transform(normalizeEnabledSkillSources).optional(),
       agentDefaultArgs: z
         .unknown()
         .transform((value) => normalizeTuiAgentArgsRecord(value))

@@ -26,7 +26,10 @@ describe('skill source default C migration', () => {
       legacySkillSourcesSnapshot: ['provider:claude:home']
     })
     expect(
-      migrateSkillSourceSettings({ enabledSkillSources: ['provider:codex:repo', 'junk'] }, legacy)
+      migrateSkillSourceSettings(
+        { enabledSkillSources: ['provider:codex:repo', 'junk'] as never },
+        legacy
+      )
     ).toEqual({ enabledSkillSources: ['provider:codex:repo'] })
   })
 

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { claudeDiscoveryArgs, claudeDiscoveryOptions } from './claude-discovery-options'
 import { codexSkillRoots } from '../../../codex/structured/launch/codex-structured-skill-roots'
 
-const linkedRoot = { skillsRoot: '/u/linked/skills', pluginDir: '/u/linked', linksOut: true }
+const linkedRoot = {
+  skillsRoot: '/u/linked/skills',
+  pluginDir: '/u/linked',
+  linksOut: true as const
+}
 const visuals = { pluginDir: '/app/visuals', scratchDirectory: '/scratch' }
 
 describe('skill sources in Claude launch options', () => {
