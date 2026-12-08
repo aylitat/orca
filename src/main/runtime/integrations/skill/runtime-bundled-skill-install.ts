@@ -16,6 +16,8 @@ import {
   type BundledSkillServiceInput
 } from '../../../skills/bundled-skill-install/bundled-skill-installation'
 import { clearSkillDiscoveryCaches } from '../../../skills/discovery/skill-discovery-target'
+import { normalizeEnabledSkillSources } from '../../../../shared/skills/discovery/skills'
+import { orcaBundledSkillsAllowed } from '../../../../shared/skills/discovery/skill-source-gate'
 import { resolveSkillInstallDestination } from '../../../skills/install/skill-install-destinations'
 import type { RuntimeSkillCommandHost } from './runtime-skill-command-contract'
 import { createSkillInstallAuthority } from './runtime-skill-install-authority'
@@ -70,6 +72,11 @@ export async function autoUpdateLocalBundledSkills(
   host: RuntimeSkillCommandHost,
   { names, recordOnly }: BundledSkillAutoUpdateRequest
 ): Promise<BundledSkillInstallResult> {
+  // Silent updates write copies into agent roots on the user's behalf, so they need the source ticked.
+  const enabled = normalizeEnabledSkillSources(host.getSettings().enabledSkillSources)
+  if (!orcaBundledSkillsAllowed(enabled)) {
+    return { scope: 'global', skills: [] }
+  }
   const input = await appInput(host, {})
   const result = await autoUpdateInstalledBundledSkills({
     ...input,

@@ -155,7 +155,7 @@ export type RuntimeSkillCommandHost = {
   getRuntimeId(): string
   getUserDataPath(): string
   isPackaged(): boolean
-  getSettings(): { agentSkillSharingEnabled?: boolean }
+  getSettings(): { agentSkillSharingEnabled?: boolean; enabledSkillSources?: readonly string[] }
   listRepos(): {
     id: string
     path: string

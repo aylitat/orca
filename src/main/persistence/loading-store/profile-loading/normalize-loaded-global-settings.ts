@@ -29,10 +29,7 @@ import { normalizeDefaultTuiAgent } from '../../../../shared/agent-launch/catalo
 import { normalizeMachineName } from '../../../../shared/remote-runtime/host-metadata/machine-name'
 import { normalizeWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import { replaceRetiredSpeechModelId } from '../../../speech/model-catalog'
-import {
-  DEFAULT_ENABLED_SKILL_SOURCES,
-  normalizeEnabledSkillSources
-} from '../../../../shared/skills/discovery/skills'
+import { migrateSkillSourceSettings } from './skill-source-migration'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import type { VoiceSettings } from '../../../../shared/speech/speech-types'
 import { dictationShortcutModeSettings } from '../../../../shared/speech/dictation/dictation-shortcut-mode'
@@ -119,11 +116,7 @@ export function normalizeLoadedGlobalSettings(
     prBotAuthorOverrides: normalizePRBotAuthorOverrides(parsed.settings?.prBotAuthorOverrides),
     // Only fresh profiles take the on default; a stored profile saved before the key existed was off.
     artifactSharingEnabled: parsed.settings?.artifactSharingEnabled === true,
-    enabledSkillSources: normalizeEnabledSkillSources(parsed.settings?.enabledSkillSources),
-    legacySkillSourcesSnapshot:
-      parsed.settings?.legacySkillSourcesSnapshot === undefined
-        ? [...DEFAULT_ENABLED_SKILL_SOURCES]
-        : normalizeEnabledSkillSources(parsed.settings.legacySkillSourcesSnapshot),
+    ...migrateSkillSourceSettings(parsed.settings),
     // Carry the retired sidekick flag into pet settings.
     experimentalPet: parsed.settings?.experimentalPet ?? readLegacySidekickFlag(parsed) ?? false,
     // Migrate old platform defaults once; retain later opt-outs.
