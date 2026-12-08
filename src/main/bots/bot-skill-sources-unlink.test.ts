@@ -31,6 +31,7 @@ describe('bot-own source', () => {
     await symlink(join(outside, 'theirs'), join(home, '.claude', 'skills', 'theirs'), kind)
 
     await linkBotOwnSkills(home, { disabled: true })
+    await linkBotOwnSkills(home, { disabled: true })
 
     const left = await readdir(join(home, '.claude', 'skills'))
     expect(left).not.toContain('mine')
