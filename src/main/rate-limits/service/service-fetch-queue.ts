@@ -7,7 +7,7 @@ type FetchCycle = (signal: AbortSignal) => Promise<void>
 
 export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplicitProviderCycles {
   protected async fetchAll(options?: { force?: boolean }): Promise<void> {
-    // Local patch: offline mode skips automatic polling; only user-forced refreshes proceed.
+    // Local patch: offline mode skips automatic (non-force) usage fetches; manual refresh passes force.
     if (!options?.force && isOfflineMode()) {
       return
     }
@@ -32,6 +32,10 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
     force?: boolean
     allowDisabled?: boolean
   }): Promise<void> {
+    // Local patch: offline mode skips automatic (non-force) usage fetches; manual refresh passes force.
+    if (!options?.force && isOfflineMode()) {
+      return
+    }
     if (this.isFetching) {
       if (options?.force) {
         if (this.codexOnlyFetchQueued !== 'allow-disabled') {
@@ -50,6 +54,10 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
     force?: boolean
     allowDisabled?: boolean
   }): Promise<void> {
+    // Local patch: offline mode skips automatic (non-force) usage fetches; manual refresh passes force.
+    if (!options?.force && isOfflineMode()) {
+      return
+    }
     if (this.isFetching) {
       if (options?.force) {
         if (this.claudeOnlyFetchQueued !== 'allow-disabled') {
@@ -68,6 +76,10 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
   }
 
   protected async fetchGrokOnly(options?: { force?: boolean }): Promise<void> {
+    // Local patch: offline mode skips automatic (non-force) usage fetches; manual refresh passes force.
+    if (!options?.force && isOfflineMode()) {
+      return
+    }
     if (this.isFetching) {
       if (options?.force) {
         this.grokOnlyFetchQueued = true
@@ -149,6 +161,10 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
     force?: boolean
     allowDisabled?: boolean
   }): Promise<void> {
+    // Local patch: offline mode skips automatic (non-force) usage fetches; manual refresh passes force.
+    if (!options?.force && isOfflineMode()) {
+      return
+    }
     const allowDisabled = options?.allowDisabled === true
     if (!allowDisabled && !this.isProviderUsageEnabled('antigravity')) {
       const disabledSnapshot = providerDisabledUsageSnapshot('antigravity')

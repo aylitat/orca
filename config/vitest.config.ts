@@ -145,7 +145,8 @@ const testOptions = {
   // Keyed by ci-unit-module-cache.mjs in CI and vitest-local-module-cache.mjs locally.
   fsModuleCache: Boolean(moduleCachePath),
   ...(moduleCachePath ? { fsModuleCachePath: moduleCachePath } : {}),
-  env: { ...testEnv, ORCA_VITEST_RUNTIME: 'node' },
+  // Local patch: unit tests assume online behavior; offline-mode tests delete the variable explicitly.
+  env: { ...testEnv, ORCA_OFFLINE_MODE: '0', ORCA_VITEST_RUNTIME: 'node' },
   server: { deps: { inline: ['zod'] } },
   // Node's storage globals and V8 retention checks require the existing child flags.
   execArgv: [

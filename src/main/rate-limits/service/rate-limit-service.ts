@@ -36,6 +36,7 @@ import type { InactiveClaudeAccount } from '../providers/claude/claude-managed-a
 import type { RateLimitState } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { AccountStreamUsage } from './service-publication'
+import { isOfflineMode } from '../../../shared/network/offline-mode'
 
 export class RateLimitService extends RateLimitServiceTargetUsageRead {
   private lastOwnerReturnAt = Number.NEGATIVE_INFINITY
@@ -127,7 +128,7 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
       return
     }
     this.updateState({ ...this.state, claude: this.claudeUsageWithoutOAuth() })
-    if (!this.lastClaudeAuthSnapshot) {
+    if (!this.lastClaudeAuthSnapshot && !isOfflineMode()) {
       void this.fetchClaudeOnly({ force: true })
     }
   }
@@ -250,6 +251,10 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
 
   start(options: { fetchImmediately?: boolean } = {}): void {
     this.publicationStopped = false
+    // Local patch: offline mode sends no startup or polling requests to provider usage endpoints.
+    if (isOfflineMode()) {
+      return
+    }
     if (options.fetchImmediately !== false) {
       this.clearDeferredStartupRefresh()
       void this.fetchAll()
