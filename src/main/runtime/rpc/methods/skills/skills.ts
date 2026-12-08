@@ -4,6 +4,7 @@ import { SKILLS_SHARE_METHOD } from './skills-share-method'
 import type { z } from 'zod'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import { SkillDeleteRequestSchema } from '../../../../../shared/skills/deletion/skill-delete-contract'
+import { normalizeEnabledSkillSources } from '../../../../../shared/skills/discovery/skills'
 import {
   BundledSkillAutoUpdateRequestSchema,
   BundledSkillExecuteRequestSchema,
@@ -94,7 +95,14 @@ export const SKILL_METHODS = [
         )
         return discoverSkillsOnTarget(resolvedTarget, runtime.listRepos(), {
           providerRootOverrides: await runtime.resolveSkillDiscoveryProviderRoots(resolvedTarget),
-          refresh: params.refresh === true
+          refresh: params.refresh === true,
+          ...(params.honorSourceSelection
+            ? {
+                enabledSkillSources: normalizeEnabledSkillSources(
+                  runtime.requireStore().getSettings().enabledSkillSources
+                )
+              }
+            : {})
         })
       }, params.sourceKinds)
   }),

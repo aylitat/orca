@@ -2,6 +2,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import {
   SkillDiscoveryTargetSchema,
+  normalizeEnabledSkillSources,
   type SkillDiscoveryResult,
   type SkillDiscoveryTarget
 } from '../../../shared/skills/discovery/skills'
@@ -25,11 +26,19 @@ export function registerSkillsHandlers(store: Store, runtime?: OrcaRuntimeServic
   const discoverResolved = async (
     resolvedTarget: Awaited<ReturnType<typeof resolveSkillDiscoveryTarget>>,
     refresh: boolean,
+    honorSourceSelection = false,
     readStoppedWslRootsFor?: 'all' | readonly string[]
   ): Promise<SkillDiscoveryResult> =>
     discoverSkillsOnTarget(resolvedTarget, store.getRepos(), {
       providerRootOverrides: await runtime?.resolveSkillDiscoveryProviderRoots(resolvedTarget),
       refresh,
+      ...(honorSourceSelection
+        ? {
+            enabledSkillSources: normalizeEnabledSkillSources(
+              store.getSettings().enabledSkillSources
+            )
+          }
+        : {}),
       ...(readStoppedWslRootsFor ? { readStoppedWslRootsFor } : {})
     })
   // Passive UI mounts discovery, so it must not start a stopped WSL distro.
@@ -39,7 +48,8 @@ export function registerSkillsHandlers(store: Store, runtime?: OrcaRuntimeServic
       async () =>
         discoverResolved(
           await resolveSkillDiscoveryTarget(parsedTarget, { refuseStoppedWslDistro: true }),
-          parsedTarget?.refresh === true
+          parsedTarget?.refresh === true,
+          parsedTarget?.honorSourceSelection === true
         ),
       parsedTarget?.sourceKinds
     )
@@ -59,7 +69,12 @@ export function registerSkillsHandlers(store: Store, runtime?: OrcaRuntimeServic
           : null
     return runAsWslUserAct(distro, () =>
       // Only the chosen skills' roots may start a stopped distro; without folders, any may.
-      discoverResolved(resolvedTarget, parsedTarget?.refresh === true, skillDirectories ?? 'all')
+      discoverResolved(
+        resolvedTarget,
+        parsedTarget?.refresh === true,
+        false,
+        skillDirectories ?? 'all'
+      )
     )
   }
 

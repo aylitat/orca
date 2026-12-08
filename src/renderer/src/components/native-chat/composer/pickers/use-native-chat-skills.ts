@@ -220,7 +220,11 @@ function getOrStartDiscovery(
     callRuntimeRpc<SkillDiscoveryResult>(
       context.runtimeTarget,
       'skills.discover',
-      refresh ? { ...context.discoveryTarget, refresh: true } : context.discoveryTarget,
+      {
+        ...context.discoveryTarget,
+        honorSourceSelection: true,
+        ...(refresh ? { refresh: true } : {})
+      },
       {
         timeoutMs: DISCOVERY_TIMEOUT_MS
       }

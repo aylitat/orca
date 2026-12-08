@@ -43,7 +43,8 @@ export const isSkillSourceEnabled = (
   sourceId: string | undefined,
   enabled: readonly string[] | undefined
 ): boolean =>
-  sourceId !== undefined && normalizeEnabledSkillSources(enabled).includes(sourceId as SkillSourceId)
+  sourceId !== undefined &&
+  normalizeEnabledSkillSources(enabled).includes(sourceId as SkillSourceId)
 
 export type DiscoveredSkill = {
   id: string
@@ -104,6 +105,8 @@ export type SkillDiscoveryTarget = {
   /** Optional inventory filter for callers that only need known installed skills. */
   names?: string[]
   sourceKinds?: SkillSourceKind[]
+  /** Only the skills of the sources the user ticked; the chat skill menu sets it, install checks do not. */
+  honorSourceSelection?: boolean
 }
 
 const ResolvedProjectRuntimeSchema = lazyZodSchema(() =>
@@ -160,6 +163,7 @@ export const SkillDiscoveryTargetSchema: z.ZodType<SkillDiscoveryTarget> = lazyZ
       .discriminatedUnion('status', [ResolvedProjectRuntimeSchema, RepairProjectRuntimeSchema])
       .optional(),
     refresh: z.boolean().optional(),
+    honorSourceSelection: z.boolean().optional(),
     names: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
     sourceKinds: z
       .array(z.enum(['home', 'repo', 'bundled', 'plugin']))
