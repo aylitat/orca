@@ -7,6 +7,44 @@ export type SkillProvider = 'codex' | 'claude' | 'agent-skills'
 
 export type SkillSourceKind = 'home' | 'repo' | 'bundled' | 'plugin'
 
+/** Stable trust-boundary identifiers persisted in user settings. */
+export type SkillSourceId =
+  | 'orca-bundled'
+  | 'bot-own'
+  | 'bot-linked'
+  | `provider:${string}:home`
+  | `provider:${string}:repo`
+  | `shared-agents:${'home' | 'repo'}`
+  | `plugin:${string}`
+
+export const DEFAULT_ENABLED_SKILL_SOURCES: SkillSourceId[] = [
+  'orca-bundled',
+  'bot-own',
+  'bot-linked'
+]
+
+export const isKnownSkillSourceId = (value: unknown): value is SkillSourceId =>
+  typeof value === 'string' &&
+  (value === 'orca-bundled' ||
+    value === 'bot-own' ||
+    value === 'bot-linked' ||
+    /^provider:[A-Za-z0-9._-]+:(home|repo)$/.test(value) ||
+    /^shared-agents:(home|repo)$/.test(value) ||
+    /^plugin:[A-Za-z0-9._-]+$/.test(value))
+
+export const normalizeEnabledSkillSources = (value: unknown): SkillSourceId[] => {
+  if (!Array.isArray(value)) {
+    return [...DEFAULT_ENABLED_SKILL_SOURCES]
+  }
+  return [...new Set(value.filter(isKnownSkillSourceId))]
+}
+
+export const isSkillSourceEnabled = (
+  sourceId: string | undefined,
+  enabled: readonly string[] | undefined
+): boolean =>
+  sourceId !== undefined && normalizeEnabledSkillSources(enabled).includes(sourceId as SkillSourceId)
+
 export type DiscoveredSkill = {
   id: string
   name: string
@@ -30,6 +68,8 @@ export type DiscoveredSkill = {
 export type SkillDiscoverySource = {
   id: string
   label: string
+  /** Stable persisted trust-source identifier. */
+  sourceId?: SkillSourceId
   path: string
   sourceKind: SkillSourceKind
   /** Claude plugin namespace for the skills under this root. */

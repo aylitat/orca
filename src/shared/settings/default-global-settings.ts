@@ -191,6 +191,8 @@ export function buildDefaultSettings(args: {
     // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).
     artifactSharingEnabled: true,
     agentSkillSharingEnabled: false,
+    enabledSkillSources: ['orca-bundled', 'bot-own', 'bot-linked'],
+    legacySkillSourcesSnapshot: undefined,
     nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
     nestedWorkerMaxDepthDefaultedToFour: true,
     orchestrationWorkerAutoReleaseEnabled: true,

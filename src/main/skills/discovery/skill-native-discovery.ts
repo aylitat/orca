@@ -3,12 +3,7 @@ import { realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, relative, sep } from 'node:path'
 import type { Repo } from '../../../shared/repository/repo-types'
-import type {
-  DiscoveredSkill,
-  SkillDiscoveryResult,
-  SkillDiscoverySource,
-  SkillSourceKind
-} from '../../../shared/skills/discovery/skills'
+import { isSkillSourceEnabled } from '../../../shared/skills/discovery/skills'
 import { buildSkillDiscoverySources, type SkillScanRoot } from './skill-discovery-sources'
 import { withoutLinkedDefaultHomes } from './skill-relocated-home-roots'
 import {
@@ -226,7 +221,7 @@ export async function discoverSkills(args: {
   linkedSkillsFolder?: string
   refresh?: boolean
   names?: string[]
-  sourceKinds?: SkillSourceKind[]
+  enabledSkillSources?: readonly string[]
   /**
    * A user act (Share) may read stopped WSL distros' folders: 'all', those on named distros, or only
    * the roots holding these skill directories. Every other stopped root is reported unavailable, so
@@ -270,7 +265,9 @@ export async function discoverSkills(args: {
   // Fold only roots that may be touched, so a relocated home in a stopped distro stays down.
   const roots = (
     await waitForPromiseWithSignal(withoutLinkedDefaultHomes(readable), args.signal)
-  ).filter((root) => rootMayContainSourceKind(root, args.sourceKinds))
+  )
+    .filter((root) => rootMayContainSourceKind(root, args.sourceKinds))
+    .filter((root) => isSkillSourceEnabled(root.sourceId, args.enabledSkillSources))
   args.signal?.throwIfAborted()
   const summaryReads: SkillSummaryReads = new Map()
   const scans = await waitForPromiseWithSignal(
