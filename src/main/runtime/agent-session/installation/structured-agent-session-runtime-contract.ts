@@ -81,6 +81,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   resolveSessionEnv?: (record: AgentSessionRecord) => Promise<Record<string, string>>
   /** The settings a per-agent Command override is read from, for the same agents. */
   resolveAgentCommandSettings?: () => StructuredAgentCommandSettings
+  /** The skill sources the user ticked; read at each launch so a change reaches new sessions. */
+  resolveEnabledSkillSources?: () => readonly string[] | undefined
   /** See `StructuredAgentLaunchSources.resolveInstructions`. */
   resolveSessionInstructions?: (
     record: AgentSessionRecord,

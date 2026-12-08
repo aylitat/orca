@@ -36,6 +36,7 @@ import {
   usageLimitAutoContinueSwitchDeps,
   withSavedAccounts
 } from './usage-limit-account-usage'
+import { normalizeEnabledSkillSources } from '../../../../shared/skills/discovery/skills'
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
 import { antigravityChatSignIn } from '../../../antigravity/antigravity-chat-account'
 import {
@@ -112,6 +113,8 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
           ? this.structuredAgentLaunchEnv(agent, this.requireStore().getSettings())
           : {},
       resolveAgentCommandSettings: () => this.requireStore().getSettings(),
+      resolveEnabledSkillSources: () =>
+        normalizeEnabledSkillSources(this.requireStore().getSettings().enabledSkillSources),
       resolveCodexAccountKind: (home) =>
         resolveStructuredCodexAccountKind(home, this.requireStore().getSettings()),
       bindClaudeRateLimits: (home, accountId) =>

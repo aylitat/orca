@@ -1,5 +1,4 @@
 // Compose shared admission, cwd, environment, visuals and child sealing; agent parts add only agent-specific inputs and never set cwd/sealed env.
-
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import {
@@ -25,6 +24,8 @@ import {
   sealStructuredSessionChildAsync,
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
+import { gatedSkillSources } from './structured-agent-launch-skill-gate'
+import { once } from './structured-agent-launch-once'
 import { type LinkedSkills, NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 
 /** Where a launch's shared inputs come from. */
@@ -40,6 +41,7 @@ export type StructuredAgentLaunchSources = {
   resolveAgentLaunchEnv?: (agent: string) => Record<string, string>
   resolveSessionEnv?: (record: AgentSessionRecord) => Promise<Record<string, string>>
   resolveCommandSettings?: () => StructuredAgentCommandSettings
+  resolveEnabledSkillSources?: (() => readonly string[] | undefined) | undefined
   prepareVisuals?: PrepareNativeChatVisuals
   /** Standing instructions the agent's own system prompt carries for this session; null adds none. */
   resolveInstructions?: (
@@ -154,15 +156,9 @@ export type StructuredAgentLaunchReader<L> = (
   identity: AgentSessionJournalIdentity
 ) => Promise<ComposedStructuredLaunch<L>>
 
-/** The first call's arguments decide. */
-function once<A extends unknown[], T>(read: (...args: A) => T): (...args: A) => T {
-  let result: { value: T } | null = null
-  return (...args) => (result ??= { value: read(...args) }).value
-}
-
 async function composedPart<L>(
   definition: StructuredAgentDefinition,
-  sources: StructuredAgentLaunchSources,
+  allSources: StructuredAgentLaunchSources,
   part: StructuredAgentLaunchPartResolver<L>,
   identity: AgentSessionJournalIdentity,
   permissionMode: AgentChatPermissionChoice | undefined,
@@ -170,6 +166,7 @@ async function composedPart<L>(
    *  conversation copy): no front, and the chat's own launch's pin stays. */
   spawnToken: string | undefined
 ): Promise<StructuredAgentLaunchPart<L> & { cwd: string }> {
+  const sources = gatedSkillSources(allSources)
   const read = spawnToken === undefined
   const record = admittedRecord(definition, sources.store, identity.sessionId)
   const launchEnv = once(() => sources.resolveAgentLaunchEnv?.(definition.agent) ?? {})
@@ -322,6 +319,7 @@ export function structuredAgentLaunchSources(
     ...(deps.resolveAgentCommandSettings
       ? { resolveCommandSettings: deps.resolveAgentCommandSettings }
       : {}),
+    resolveEnabledSkillSources: deps.resolveEnabledSkillSources,
     ...(deps.resolveSessionInstructions
       ? { resolveInstructions: deps.resolveSessionInstructions }
       : {}),

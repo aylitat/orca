@@ -1,5 +1,9 @@
 import type { StructuredAgentSessionLogger } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import type { PrepareNativeChatVisuals } from '../../native-chat/conversation-files/native-chat-visuals-delivery'
+import {
+  botLinkedSkillsAllowed,
+  orcaBundledSkillsAllowed
+} from '../../../shared/skills/discovery/skill-source-gate'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import type { AcpSkillRootsLaunch } from './acp-skill-roots'
 import type { NativeChatSkillRoot } from '../../native-chat/native-chat-skill-roots'
@@ -41,15 +45,22 @@ export async function loadAcpSkillRoots(
     env: Readonly<Record<string, string>>
     envToDelete: readonly string[]
     inherited: NodeJS.ProcessEnv
+    /** The user's ticked skill sources; when given, an unticked source's root is not loaded. */
+    enabledSkillSources?: readonly string[]
   }
 ): Promise<AcpSkillRootsLaunch | null> {
   const { skillRoots } = spec
-  if (!skillRoots || input.roots.length === 0) {
+  const roots = input.roots.filter((root) =>
+    root === input.visualsRoot
+      ? orcaBundledSkillsAllowed(input.enabledSkillSources)
+      : botLinkedSkillsAllowed(input.enabledSkillSources)
+  )
+  if (!skillRoots || roots.length === 0) {
     return null
   }
   try {
     const launch = await skillRoots({
-      roots: input.roots,
+      roots,
       version: input.version,
       env: childEnvironmentView(input.env, input.inherited, input.envToDelete)
     })
