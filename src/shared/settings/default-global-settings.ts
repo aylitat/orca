@@ -192,7 +192,6 @@ export function buildDefaultSettings(args: {
     artifactSharingEnabled: true,
     agentSkillSharingEnabled: false,
     enabledSkillSources: ['orca-bundled', 'bot-own', 'bot-linked'],
-    legacySkillSourcesSnapshot: undefined,
     nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
     nestedWorkerMaxDepthDefaultedToFour: true,
     orchestrationWorkerAutoReleaseEnabled: true,

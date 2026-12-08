@@ -21,6 +21,7 @@ import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structu
 import type { BotChatJournal } from './bot-turn-rows'
 import type { BotRecentChatsSection } from './bot-recent-chats'
 import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
+import { createLinkedSkillsSync } from './bot-linked-skills-sync'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import {
   botLinkedSkillsAllowed,
@@ -33,8 +34,7 @@ import type { BotWorkRecord } from './bot-work-record'
 import {
   botLinkedSkillsFolder,
   linkedSkillListing,
-  linkedSkillProjects,
-  unlinkLinkedSkills
+  linkedSkillProjects
 } from './bot-skill-projects'
 import { linkedSkillsSection, NO_LINKED_SKILLS } from '../native-chat/native-chat-skill-roots'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -197,22 +197,7 @@ export function botStructuredSessionWiring(deps: {
   const botOfRecord = (record: AgentSessionRecord): Bot | null =>
     lookup.byHome(record.location.workspaceId)
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
-  const syncLinkedSkills = async (bot: Bot) => {
-    if (!botLinkedSkillsAllowed(deps.enabledSkillSources?.())) {
-      await unlinkLinkedSkills(botLinkedSkillsFolder(bot.id))
-      return { linked: NO_LINKED_SKILLS, ids: [] as string[], disabled: undefined }
-    }
-    const store = deps.store()
-    const ids = mergeBotEffectiveSkillRepoIds(bot, store)
-    const disabled = getBotProjectDisabledSkills(bot, store)
-    const linked = await linkedSkillProjects(
-      { ...bot, skillProjects: ids },
-      store.getRepos(),
-      botLinkedSkillsFolder(bot.id),
-      disabled
-    )
-    return { linked, ids, disabled }
-  }
+  const syncLinkedSkills = createLinkedSkillsSync(deps)
   const mentions = createBotSessionMentions({
     botById,
     botChats: deps.botChats,
