@@ -1,3 +1,4 @@
+import type { SkillSourceSettings } from './skill-source-settings'
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
 import type { PausedAccounts } from './paused-accounts'
 import type { WorkspaceChatHistorySettings } from './workspace-chat-history-settings'
@@ -61,7 +62,8 @@ type DesktopWindowSettings = {
 }
 
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
-export type GlobalSettingsBase = AntigravityChatAuthSettings &
+export type GlobalSettingsBase = SkillSourceSettings &
+  AntigravityChatAuthSettings &
   UncHostGlobalSettings &
   TerminalDividerSettings &
   GeminiUsageSettings &

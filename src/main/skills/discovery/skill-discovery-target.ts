@@ -135,7 +135,8 @@ function repoDigest(repos: readonly Repo[]): string {
 function scanKey(
   target: ResolvedSkillDiscoveryTarget,
   repos: readonly Repo[],
-  providerRootOverrides: SkillProviderRootOverrides | undefined
+  providerRootOverrides: SkillProviderRootOverrides | undefined,
+  enabledSkillSources?: readonly string[]
 ): string {
   const providerRoots = Object.entries(providerRootOverrides ?? {}).sort(([left], [right]) =>
     left.localeCompare(right)
@@ -158,7 +159,8 @@ function scanKey(
         target.cwd ? null : repoDigest(repos),
         providerRoots,
         names,
-        sourceKinds
+        sourceKinds,
+        enabledSkillSources?.slice().sort() ?? null
       ])
 }
 
@@ -168,19 +170,24 @@ export async function discoverSkillsOnTarget(
   options: {
     refresh?: boolean
     providerRootOverrides?: SkillProviderRootOverrides
+    /** Ticked skill sources: only their roots are scanned. Absent scans every root. */
+    enabledSkillSources?: readonly string[]
     /** A user act (Share) may read stopped distros' folders; see `StoppedWslRootsReadScope`. */
     readStoppedWslRootsFor?: StoppedWslRootsReadScope
   } = {}
 ): Promise<SkillDiscoveryResult> {
   const refresh = options.refresh === true
   const readFor = options.readStoppedWslRootsFor
-  const gate = readFor ? { readStoppedWslRootsFor: readFor } : {}
+  const gate = {
+    ...(readFor ? { readStoppedWslRootsFor: readFor } : {}),
+    ...(options.enabledSkillSources ? { enabledSkillSources: options.enabledSkillSources } : {})
+  }
   const userActKey =
     readFor === undefined ? '' : `:user-act:${stoppedWslRootsReadScopeKey(readFor)}`
   try {
     const outcome = await targetScans.run(
       // A gated and an ungated scan of one target must not answer for each other.
-      `${scanKey(target, repos, options.providerRootOverrides)}${userActKey}`,
+      `${scanKey(target, repos, options.providerRootOverrides, options.enabledSkillSources)}${userActKey}`,
       { ttlMs: target.kind === 'wsl' ? WSL_RESULT_TTL_MS : 0, refresh },
       async (): Promise<TargetScanObservation> => {
         if (target.kind === 'wsl') {

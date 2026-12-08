@@ -3,6 +3,7 @@
 // has not ticked is dropped here for every agent (Claude, Codex, ACP, Pi) at once.
 import {
   botLinkedSkillsAllowed,
+  botOwnSkillsAllowed,
   orcaBundledSkillsAllowed
 } from '../../../../shared/skills/discovery/skill-source-gate'
 import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
@@ -15,7 +16,7 @@ export function gatedSkillSources(
   if (!enabled) {
     return sources
   }
-  const { prepareVisuals, resolveLinkedSkills } = sources
+  const { prepareVisuals, resolveLinkedSkills, resolveOwnSkills } = sources
   return {
     ...sources,
     ...(prepareVisuals
@@ -28,6 +29,12 @@ export function gatedSkillSources(
       ? {
           resolveLinkedSkills: async (record) =>
             botLinkedSkillsAllowed(enabled()) ? resolveLinkedSkills(record) : NO_LINKED_SKILLS
+        }
+      : {}),
+    ...(resolveOwnSkills
+      ? {
+          resolveOwnSkills: async (record) =>
+            botOwnSkillsAllowed(enabled()) ? resolveOwnSkills(record) : []
         }
       : {})
   }

@@ -22,6 +22,10 @@ import type { BotChatJournal } from './bot-turn-rows'
 import type { BotRecentChatsSection } from './bot-recent-chats'
 import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
+import {
+  botLinkedSkillsAllowed,
+  botOwnSkillsAllowed
+} from '../../shared/skills/discovery/skill-source-gate'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
 import type { BotController } from './bot-controller'
@@ -29,7 +33,8 @@ import type { BotWorkRecord } from './bot-work-record'
 import {
   botLinkedSkillsFolder,
   linkedSkillListing,
-  linkedSkillProjects
+  linkedSkillProjects,
+  unlinkLinkedSkills
 } from './bot-skill-projects'
 import { linkedSkillsSection, NO_LINKED_SKILLS } from '../native-chat/native-chat-skill-roots'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -80,6 +85,8 @@ export function botStructuredSessionWiring(deps: {
   pairedBotRosters?: (servers: ReadonlySet<string>) => Promise<readonly KnownPairedBotRoster[]>
   /** A paired computer's name while it is connected; null otherwise. */
   clientName?: (installationId: string) => string | null
+  /** The skill sources the user ticked; read per launch. Absent leaves every source on. */
+  enabledSkillSources?: () => readonly string[] | undefined
   /** Moves saved values an older Orca left behind out of reach; a launch waits for it. */
   scrubToolSecrets?: (bot: Bot) => Promise<void>
 }): Required<
@@ -148,6 +155,9 @@ export function botStructuredSessionWiring(deps: {
       },
       launchDisabledSkills: (sessionId) => launchScans.get(sessionId)?.disabled,
       listed: async (botId, projects, sessionId) => {
+        if (!botLinkedSkillsAllowed(deps.enabledSkillSources?.())) {
+          return null
+        }
         const store = deps.store()
         const repos = store.getRepos()
         const bot = botById(botId)
@@ -188,6 +198,10 @@ export function botStructuredSessionWiring(deps: {
     lookup.byHome(record.location.workspaceId)
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
   const syncLinkedSkills = async (bot: Bot) => {
+    if (!botLinkedSkillsAllowed(deps.enabledSkillSources?.())) {
+      await unlinkLinkedSkills(botLinkedSkillsFolder(bot.id))
+      return { linked: NO_LINKED_SKILLS, ids: [] as string[], disabled: undefined }
+    }
     const store = deps.store()
     const ids = mergeBotEffectiveSkillRepoIds(bot, store)
     const disabled = getBotProjectDisabledSkills(bot, store)
@@ -232,7 +246,8 @@ export function botStructuredSessionWiring(deps: {
       if (bot) {
         await deps.scrubToolSecrets?.(bot)
         await linkBotOwnSkills(botHomeFolder(bot), {
-          agent: botSessionAgent(bot.agent, record.provider)
+          agent: botSessionAgent(bot.agent, record.provider),
+          disabled: !botOwnSkillsAllowed(deps.enabledSkillSources?.())
         }).catch((error: unknown) => {
           console.warn("[bots] the bot's own skills could not be linked", bot.id, error)
         })
@@ -271,7 +286,7 @@ export function botStructuredSessionWiring(deps: {
     },
     resolveSessionOwnSkills: async (record) => {
       const bot = botOfRecord(record)
-      return bot
+      return bot && botOwnSkillsAllowed(deps.enabledSkillSources?.())
         ? botOwnSkillFolders(botHomeFolder(bot)).catch((error: unknown) => {
             console.warn("[bots] the bot's own skills could not be read", bot.id, error)
             return []

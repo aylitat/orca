@@ -19,12 +19,15 @@ import {
   syncManagedAgentSkillsFolder
 } from './bot-own-skill-copies'
 import { readManagedSkillCopies, writeManagedSkillCopies } from './bot-skill-copy-manifest'
+import { removeOwnSkillLinks } from './bot-own-skills-unlink'
 import { normalizeSkillEntryKey } from './bot-skill-copy-tree'
 import { admittedSkill, type ScannedSkill, scanSkillsFolder } from './bot-skill-projects'
 
 export type LinkBotOwnSkillsOptions = {
   agent?: string
   platform?: NodeJS.Platform
+  /** The user unticked the bot-own source: take Orca's links and copies back out. */
+  disabled?: boolean
 }
 
 type ActiveLinkState = {
@@ -215,7 +218,10 @@ export async function linkBotOwnSkills(
   const realHome = await realpath(home)
   const lockKey = `${platform}:${platform === 'win32' ? realHome.toLowerCase() : realHome}`
   return coalescedLink(lockKey, copyAgentsFolder, async (shouldCopyAgentsFolder) => {
-    const skills = await ownSkillEntries(home, realHome)
+    const skills = options.disabled ? [] : await ownSkillEntries(home, realHome)
+    if (options.disabled) {
+      await removeOwnSkillLinks(realHome)
+    }
     const manifest = await readManagedSkillCopies(home, realHome)
     const recorded = manifest.status === 'ok' ? manifest.entries : null
     if (skills.length === 0 && (recorded === null || recorded.size === 0)) {

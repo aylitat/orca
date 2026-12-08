@@ -26,6 +26,8 @@ import { recordManagedHookInstallFailure } from '../../../agent-hooks/installati
 import { isWslHostOrcadProcess } from '../../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { isAgentStatusHooksEnabledForAgent } from '../../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { hermesLaunchNeedsPlugin } from '../../../hermes/hermes-arguments-profile'
+import { normalizeEnabledSkillSources } from '../../../../shared/skills/discovery/skills'
+import { clearSkillDiscoveryCaches } from '../../../skills/discovery/skill-discovery-target'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { normalizePRAutoRefreshCadence } from '../../../../shared/source-control/hosted-review/review-refresh-policy'
 import {
@@ -88,6 +90,8 @@ export class RuntimeClientSettingsController {
       defaultTuiAgent: settings.defaultTuiAgent ?? null,
       newWorkspaceSetupOnly: false,
       disabledTuiAgents: settings.disabledTuiAgents ?? [],
+      enabledSkillSources: normalizeEnabledSkillSources(settings.enabledSkillSources),
+      legacySkillSourcesSnapshot: settings.legacySkillSourcesSnapshot ?? [],
       agentCmdOverrides: settings.agentCmdOverrides ?? {},
       agentDefaultArgs: launchProfile.agentDefaultArgs,
       agentDefaultEnv: launchProfile.agentDefaultEnv,
@@ -188,6 +192,10 @@ export class RuntimeClientSettingsController {
       { notifyListeners: true }
     )
     const settings = this.store.getSettings()
+    if (updates.enabledSkillSources !== undefined) {
+      // New sessions recompute from settings; cached scans must not answer for the old choice.
+      clearSkillDiscoveryCaches()
+    }
     await getClaudeAgentViewService().reconcile(settings)
     // Nesting moves the worktree roots the base-directory watcher follows.
     if (updates.worktreeVisibilityDefaults !== undefined || updates.nestWorkspaces !== undefined) {

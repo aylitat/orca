@@ -11,6 +11,7 @@ import type { AdmittedMessage } from '../native-chat/agent-session-wire/host/str
 import { isStructuredAttentionMuted } from './agent-session/lifecycle/structured-agent-session-mobile-attention'
 import { readHostBotWorkspacePlace } from '../bots/bot-workspace-place'
 import { loadedBotGroupHomeFolderIds } from '../bots/bot-group-runtime'
+import { normalizeEnabledSkillSources } from '../../shared/skills/discovery/skills'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -66,7 +67,9 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
         pairedBotRosters: this.pairedBotRosters.read,
         clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
-        scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
+        scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot),
+        enabledSkillSources: () =>
+          normalizeEnabledSkillSources(store().getSettings().enabledSkillSources)
       }),
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
         this.assertStructuredQueuedMessageAllowed(sessionId, messageId),

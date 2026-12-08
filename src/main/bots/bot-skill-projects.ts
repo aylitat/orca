@@ -19,6 +19,7 @@ import type {
 } from '../native-chat/native-chat-skill-roots'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { retireAtRestCommandContext } from '../native-chat/agent-session-wire/options/at-rest-command-context'
+import { botLinkedSkillsAllowed } from '../../shared/skills/discovery/skill-source-gate'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 
 /** Where a project keeps skills for every agent, then Claude's own folder. */
@@ -248,14 +249,29 @@ export async function linkedSkillProjects(
   }
 }
 
+/** The bot-linked source is unticked: the folder's links (all Orca's own) are taken out. Only the
+ *  links go; the projects they pointed at are never touched. */
+export async function unlinkLinkedSkills(folder: string): Promise<void> {
+  await serialized(folder, async () => {
+    await syncLinks(join(folder, 'skills'), new Map())
+    await syncLinks(join(folder, '.claude', 'skills'), new Map())
+  })
+}
+
 /** The bot's links changed: its open chats load the skills before their next turn, and its resting
  *  chats' and item comments' `/` menus reread them. */
 export function relinkBotSkills(
   bot: Pick<Bot, 'id' | 'skillProjects' | 'folderWorkspaceId'>,
   repos: readonly Repo[],
-  disabledSkills?: ReadonlySet<string>
+  disabledSkills?: ReadonlySet<string>,
+  enabledSkillSources?: readonly string[]
 ): Promise<void> {
-  return linkedSkillProjects(bot, repos, botLinkedSkillsFolder(bot.id), disabledSkills)
+  const folder = botLinkedSkillsFolder(bot.id)
+  return (
+    botLinkedSkillsAllowed(enabledSkillSources)
+      ? linkedSkillProjects(bot, repos, folder, disabledSkills)
+      : unlinkLinkedSkills(folder)
+  )
     .then(
       () => {},
       (error: unknown) => {

@@ -11,6 +11,8 @@ import {
   mergeBotEffectiveSkillRepoIds
 } from '../../../bots/bot-project-runtime-env'
 import { linkBotOwnSkills } from '../../../bots/bot-own-skills'
+import { botOwnSkillsAllowed } from '../../../../shared/skills/discovery/skill-source-gate'
+import { normalizeEnabledSkillSources } from '../../../../shared/skills/discovery/skills'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { advanceBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
@@ -30,6 +32,8 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   ) {
     ownerOnly(context, 'Only your owner changes your Who can ask or permissions, in Orca.')
   }
+  const enabledSources = () =>
+    normalizeEnabledSkillSources(context.runtime.requireStore().getSettings().enabledSkillSources)
   let projectChanged = false
   const bot = await context.runtime.bots.update(params.botId, (current) => {
     const normalized = normalizeBotProjectUpdate(current.projectId, params.updates)
@@ -47,7 +51,12 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     }
     const effectiveSkillProjects = mergeBotEffectiveSkillRepoIds(bot, projectStore)
     const disabledSkills = getBotProjectDisabledSkills(bot, projectStore)
-    await relinkBotSkills({ ...bot, skillProjects: effectiveSkillProjects }, repos, disabledSkills)
+    await relinkBotSkills(
+      { ...bot, skillProjects: effectiveSkillProjects },
+      repos,
+      disabledSkills,
+      enabledSources()
+    )
   }
   if (projectChanged) {
     // Drop live host MCP reach immediately and relaunch running chats on next turn with the new project.
@@ -57,7 +66,10 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     context.runtime.notifyMcpServersChanged()
   }
   if (params.updates.agent !== undefined) {
-    void linkBotOwnSkills(botHomeFolder(bot), { agent: bot.agent }).catch(() => {})
+    void linkBotOwnSkills(botHomeFolder(bot), {
+      agent: bot.agent,
+      disabled: !botOwnSkillsAllowed(enabledSources())
+    }).catch(() => {})
   }
   if (params.updates.paused === true) {
     await dropUnreadBotRequests(context.runtime, bot.id, 'paused')
