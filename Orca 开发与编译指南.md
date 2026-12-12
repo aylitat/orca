@@ -25,7 +25,8 @@
 
 ```bash
 pnpm install
-pnpm -C mobile install --frozen-lockfile   # mobile/ 有独立 lockfile
+   # mobile/ 有独立 lockfile
+pnpm -C mobile install --frozen-lockfile
 ```
 
 Windows 上 `corepack enable` 若因 `EPERM` 失败（Node 装在 `C:\Program Files\nodejs` 且非提权 shell），改用 `npm install -g pnpm@<版本>`。

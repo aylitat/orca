@@ -1,3 +1,16 @@
+diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
+index aea3c381f8313e821bb32672f9dea6679a1691ad..0000000000000000000000000000000000000000 100644
+--- a/android/CMakeLists.txt
++++ b/android/CMakeLists.txt
+@@ -1,4 +1,8 @@
+ cmake_minimum_required(VERSION 3.4.1)
++
++# Orca: NODE_MODULES_DIR arrives from -D as a Windows path (F:\project\...);
++# CMake treats \p as an invalid escape when expanded into a quoted string.
++file(TO_CMAKE_PATH "${NODE_MODULES_DIR}" NODE_MODULES_DIR)
+ 
+ set (CMAKE_VERBOSE_MAKEFILE ON)
+ set (CMAKE_CXX_STANDARD 20)
 diff --git a/ios/Libsodium.mm b/ios/Libsodium.mm
 index fbc745de0b351ca6193930a5682e5fa44589e8bf..7f75eaa3e62230435bd634882cdb98cd38ced0b6 100644
 --- a/ios/Libsodium.mm

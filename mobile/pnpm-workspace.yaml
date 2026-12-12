@@ -1,3 +1,9 @@
+# Orca: flat node_modules instead of pnpm's hash-suffixed virtual store.
+# Hash dirs (e.g. .pnpm/react-native-libsodium@1.7._xxxx) make CMake object paths
+# exceed Windows MAX_PATH and leave stale absolute paths in Expo autolinking on
+# every dependency change. Flat paths are short and stable across installs.
+nodeLinker: hoisted
+
 allowBuilds:
   esbuild: true
   # Its postinstall unpacks the prebuilt libsodium the native builds link.
