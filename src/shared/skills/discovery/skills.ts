@@ -107,6 +107,12 @@ export type SkillDiscoveryTarget = {
   sourceKinds?: SkillSourceKind[]
   /** Only the skills of the sources the user ticked; the chat skill menu sets it, install checks do not. */
   honorSourceSelection?: boolean
+  /** Filter discovered skills to those visible to this native-chat agent (used with `compact`). */
+  agent?: AgentType
+  /** Opt into the bounded, deduplicated mobile composer wire shape (`skills.discover-compact.v1`). */
+  compact?: boolean
+  /** Revalidate a held compact snapshot; host answers `{ unchanged: true, snapshotId }` when equal. */
+  afterSnapshotId?: string | null
 }
 
 const ResolvedProjectRuntimeSchema = lazyZodSchema(() =>
@@ -168,7 +174,10 @@ export const SkillDiscoveryTargetSchema: z.ZodType<SkillDiscoveryTarget> = lazyZ
     sourceKinds: z
       .array(z.enum(['home', 'repo', 'bundled', 'plugin']))
       .max(4)
-      .optional()
+      .optional(),
+    agent: z.string().trim().min(1).max(128).optional(),
+    compact: z.boolean().optional(),
+    afterSnapshotId: z.string().min(1).max(128).nullable().optional()
   })
 )
 
