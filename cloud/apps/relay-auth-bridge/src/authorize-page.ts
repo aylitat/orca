@@ -58,7 +58,7 @@ ${hiddenHtml}
 <button type="submit">登录</button>
 </form>
 <form id="password" method="post" action="/v1/desktop/auth/authorize/password">
-${hidden}
+${hiddenHtml}
 <label>账号</label><input type="text" name="account" required autocomplete="username">
 <label>密码</label><input type="password" name="password" required autocomplete="current-password">
 <button type="submit">登录</button>
