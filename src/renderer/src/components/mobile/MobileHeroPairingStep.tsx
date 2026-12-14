@@ -12,6 +12,7 @@ import { MobileRelayMintFailureNotice } from './mobile-relay-mint-failure-notice
 import { WindowsFirewallNotice } from './WindowsFirewallNotice'
 import type { MobilePairingConnectionMode } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
+import { RELAY_TEST_VERSION } from '../../../../shared/relay-test-version'
 import { i18n, translate } from '@/i18n/i18n'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -216,6 +217,7 @@ export function MobileHeroPairingStep({
           relayMintRetrying={relayMintFailure != null && pairLoading}
         />
         <MobileRelayBetaNotice className="mt-1.5" />
+        <p className="mt-1 text-[10px] text-muted-foreground">测试版本：{RELAY_TEST_VERSION}</p>
       </div>
       {relayMintFailure != null ? (
         <MobileRelayMintFailureNotice

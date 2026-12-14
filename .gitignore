@@ -47,6 +47,7 @@ package-lock.json
 # 自建 relay 的桌面 dev profile（含登录会话/令牌，禁止提交）
 .orca-hisdonkey-profile/
 cloud/apps/relay-auth-bridge/data/
+desktop-relay.log
 
 .vscode/
 .idea/

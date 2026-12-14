@@ -17,6 +17,7 @@ import type { ConnectionDiagnosis } from './connection-diagnostics-analysis'
 import type { DiagnosticsSubmissionState } from './connection-diagnostics-screen-data'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { RELAY_TEST_VERSION } from '../../../src/shared/relay-test-version'
 import {
   SettingsNavBar,
   SettingsSection,
@@ -187,6 +188,7 @@ export function ConnectionDiagnosticsView({
             {t('diagnostics.connectionDiagnosticsView.noHosts', 'No paired hosts.')}
           </Text>
         )}
+        <Text style={styles.versionText}>测试版本：{RELAY_TEST_VERSION}</Text>
       </View>
 
       <PullDownMenu

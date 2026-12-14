@@ -27,6 +27,7 @@ import {
   unregisterTitlebarSidebarToggle
 } from './titlebar-sidebar-toggle-ref'
 import { useLatchedOpen } from '../root-surfaces/use-latched-open'
+import { RELAY_TEST_VERSION } from '../../../../shared/relay-test-version'
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
@@ -173,6 +174,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           // controls stay aligned with rail pages and the open sidebar.
           <div className="pl-2" />
         )}
+        <span className="titlebar-test-version" title="自建 relay 联调测试版本">
+          {RELAY_TEST_VERSION}
+        </span>
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>

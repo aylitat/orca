@@ -2792,6 +2792,21 @@ html.native-shell .app-layout {
   flex: 0 0 auto;
 }
 
+/* 自建 relay 联调版本标记：常驻标题栏拖动条，便于确认两端构建一致。 */
+.titlebar-test-version {
+  -webkit-app-region: no-drag;
+  flex: 0 0 auto;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--muted, transparent);
+}
+
 .titlebar-icon-button {
   -webkit-app-region: no-drag;
   background: none;

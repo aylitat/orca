@@ -70,6 +70,34 @@ export function createRecoveringPairingRelayCandidate(args: {
         log('error', 'Relay: recovery gave up', closed ? 'pairing cancelled' : 'invite expired')
         throw lastError
       }
+      // 4408 PEER_DROPPED：host 在配对瞬间换代/rebind，把刚建立的 splice 拆了；invite 仍有效，
+      // 且 cell 归属没变（尤其 combined 自建 director==cell，没有单独 director 可 resolve）。
+      // 直接对同一 cell 退避重拨即可，不要走 director（会因 cell 端点应答 relay-hello 而报 invalid）。
+      if (isPeerDropped(lastError)) {
+        log('info', 'Relay: host rebound, redialing same cell', redactSocketEndpoint(relay.cellUrl))
+        client.close()
+        await backOff(attempt, NOT_NEWER_RETRY_FLOOR_MS)
+        if (closed) {
+          throw new Error('relay pairing client closed')
+        }
+        try {
+          client = args.connect(relay, args.onLog)
+          return await client.sendRequest(method, params)
+        } catch (retryError) {
+          lastError = retryError
+          log(
+            'warn',
+            `Relay: redial attempt ${attempt + 1} failed`,
+            pairingRelayErrorDetail(retryError)
+          )
+          if (!isDirectorRecoverable(retryError) || attempt + 1 >= maxAttempts) {
+            log('error', 'Relay: recovery gave up', `after ${attempt + 1} attempt(s)`)
+            throw retryError
+          }
+          await backOff(attempt)
+          continue
+        }
+      }
       log(
         'info',
         `Relay: resolving director (attempt ${attempt + 1}/${maxAttempts})`,
@@ -158,10 +186,16 @@ function pairingRelayFromJournal(journal: MobileRelayPairingJournal): PairingRel
   }
 }
 
+function isPeerDropped(error: unknown): boolean {
+  return error instanceof RelayOuterError && error.code === 4408
+}
+
 function isDirectorRecoverable(error: unknown): boolean {
   if (!(error instanceof RelayOuterError)) {
     return true
   }
-  // Retry only failures before invite reservation (4409/4503) or cell arrival (1006); 4429 consumes attempts and must not redial.
-  return error.code === 4409 || error.code === 4503 || error.code === 1006
+  // 4408 PEER_DROPPED：cell 接受了凭证并完成鉴权，但 host control 换代/rebind 时把刚建立的
+  // splice 拆了（relay 的 wireSplice 默认码）。此时 invite 仍有效，应像 1006 一样通过 director
+  // 取更新的 assignment 再拨一次；否则扫码瞬间撞上 host rebind 就直接配对失败。
+  return error.code === 4409 || error.code === 4503 || error.code === 1006 || error.code === 4408
 }

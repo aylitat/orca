@@ -10,5 +10,11 @@ export const connectionDiagnosticsScreenStylesSheet = themedStyleSheet((colors) 
     color: colors.textMuted,
     lineHeight: 18,
     paddingHorizontal: LIST_ROW_PADDING
+  },
+  versionText: {
+    fontSize: typography.metaSize,
+    color: colors.textMuted,
+    paddingHorizontal: LIST_ROW_PADDING,
+    paddingTop: spacing.sm
   }
 }))
