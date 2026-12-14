@@ -44,6 +44,10 @@ package-lock.json
 .env.local
 .env.*.local
 
+# 自建 relay 的桌面 dev profile（含登录会话/令牌，禁止提交）
+.orca-hisdonkey-profile/
+cloud/apps/relay-auth-bridge/data/
+
 .vscode/
 .idea/
 .serena/

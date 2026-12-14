@@ -32,9 +32,9 @@ describe('Project Cloud OIDC contract & snapshot hygiene', () => {
       })
     )
     expect(policy.Statement[0].Principal.Federated).toBe(
-      'arn:aws:iam::123456789012:oidc-provider/oidc.orca.dev'
+      'arn:aws:iam::123456789012:oidc-provider/oidc.hisdonkey.com'
     )
-    expect(policy.Statement[0].Condition.StringLike['oidc.orca.dev:sub']).toBe(
+    expect(policy.Statement[0].Condition.StringLike['oidc.hisdonkey.com:sub']).toBe(
       'org:org_acme:project:proj_123:principal:*'
     )
   })

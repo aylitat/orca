@@ -6,7 +6,9 @@ import type {
 } from '../../../shared/feedback/feedback-submit-contract'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
-export const FEEDBACK_API_URL = 'https://orca.dev/v1/feedback'
+// 自建反馈后端可用 ORCA_FEEDBACK_API_URL 覆盖，默认指向自建域名。
+export const FEEDBACK_API_URL =
+  process.env.ORCA_FEEDBACK_API_URL?.trim() || 'https://feedback.hisdonkey.com/v1/feedback'
 const FEEDBACK_REQUEST_TIMEOUT_MS = 10_000
 const DIAGNOSTIC_BUNDLE_CONTENT_TYPE = 'application/x-ndjson'
 

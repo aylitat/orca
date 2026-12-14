@@ -28,11 +28,11 @@ describe('Orca cloud auth config read from the installed app environment', () =>
       setupMessage: 'Orca Cloud sign-in is not configured for this build.'
     })
     expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
-      'https://push.onorca.dev'
+      'https://push.hisdonkey.com'
     )
     expect(getOrcaCloudAuthConfig({})).toMatchObject({
       configured: true,
-      config: { apiBaseUrl: 'https://login.onorca.dev', clientId: 'orca-desktop' }
+      config: { apiBaseUrl: 'https://bridge.hisdonkey.com', clientId: 'orca-desktop' }
     })
   })
 
@@ -63,8 +63,8 @@ describe('Orca cloud auth config read from the installed app environment', () =>
     ).toMatchObject({
       configured: true,
       config: {
-        apiBaseUrl: 'https://login.onorca.dev',
-        authorizeEndpoint: 'https://login.onorca.dev/v1/desktop/auth/authorize',
+        apiBaseUrl: 'https://bridge.hisdonkey.com',
+        authorizeEndpoint: 'https://bridge.hisdonkey.com/v1/desktop/auth/authorize',
         clientId: 'orca-desktop'
       }
     })
