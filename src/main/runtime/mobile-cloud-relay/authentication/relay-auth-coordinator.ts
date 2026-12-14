@@ -18,6 +18,7 @@ import {
 import { RelayRetrySchedule } from './relay-retry-schedule'
 import { RelayLingerTimer } from './relay-linger-timer'
 import type { CoordinatedRelayBroker, RelayReadiness } from './relay-coordinated-broker'
+import { relayDebugLog } from './relay-debug-log'
 import { authLossCloseReason, relayIdentityKey, type RelayAuthContext } from './relay-auth-identity'
 
 type RelayAuthCoordinatorOptions = {
@@ -89,6 +90,7 @@ export class RelayAuthCoordinator {
 
   // Derive the cell from ownership so coordinator republishes cannot blank the broker's announced cell.
   private publish(status: RelayStatus.MobileRelayStatus): void {
+    relayDebugLog(`publish status=${status} unavailable=${this.unavailable.reason}`)
     this.options.onStatus(
       status,
       relayStatusCellUrl(status, this.ownership?.broker?.endpoint?.cellUrl),
@@ -253,6 +255,7 @@ export class RelayAuthCoordinator {
       this.publish('registered')
     } catch (error) {
       if (this.isEpochCurrent(epoch)) {
+        relayDebugLog(`reconcile-failed ${error instanceof Error ? error.message : String(error)}`)
         console.warn(
           '[relay] broker reconcile failed:',
           error instanceof Error ? error.message : String(error)
@@ -301,6 +304,9 @@ export class RelayAuthCoordinator {
   private invalidateOwnership(hostCloseReason?: RelayHostCloseReason): void {
     const ownership = this.ownership
     this.ownership = null
+    relayDebugLog(
+      `invalidateOwnership had=${!!ownership} closeReason=${hostCloseReason ?? '-'} stack=${new Error('relay ownership stack').stack?.split('\n').slice(2, 5).join(' | ')}`
+    )
     if (ownership) {
       ownership.valid = false
       ownership.broker?.closeNow(hostCloseReason)
