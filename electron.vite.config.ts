@@ -39,6 +39,13 @@ import {
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
 import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
 import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
+import { config as loadEnvFile } from 'dotenv'
+
+// 自建 relay 联调版本标记来自仓库根 .env.orca-bridge.local（pnpm build:unpack 不加载 --env-file，需在此读取）。
+loadEnvFile({ path: resolve('.env.orca-bridge.local') })
+const ORCA_RELAY_TEST_VERSION_LITERAL = JSON.stringify(
+  process.env.ORCA_RELAY_TEST_VERSION?.trim() || 'relay-test-1'
+)
 
 // Official CI alone injects ORCA_BUILD_IDENTITY (stable|rc) and ORCA_POSTHOG_WRITE_KEY secrets; other builds substitute literal null.
 // Compile-time substitution gates telemetry at module load without runtime env fallback; declarations live in src/types/build-constants.d.ts.
@@ -234,6 +241,7 @@ export const electronViteConfig: UserConfig = {
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      __RELAY_TEST_VERSION__: ORCA_RELAY_TEST_VERSION_LITERAL,
       ...DARK_BUILD_DEFINES
     },
     // @xterm/headless declares exports:null; point Vite directly at its published CJS main to permit inlining.
@@ -260,6 +268,7 @@ export const electronViteConfig: UserConfig = {
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      __RELAY_TEST_VERSION__: ORCA_RELAY_TEST_VERSION_LITERAL,
       ...DARK_BUILD_DEFINES
     },
     resolve: {

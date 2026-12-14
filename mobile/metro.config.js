@@ -1,8 +1,16 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { getDefaultConfig } = require('expo/metro-config')
+const { config: loadEnvFile } = require('dotenv')
 
 const projectRoot = __dirname
+const repoRoot = path.resolve(projectRoot, '..')
+
+// 自建 relay 联调版本：与桌面端共用仓库根 .env.orca-bridge.local 的 ORCA_RELAY_TEST_VERSION。
+// Expo 在构建时用 babel-preset-expo 内联 process.env.EXPO_PUBLIC_*，这里把值转挂到该前缀。
+loadEnvFile({ path: path.join(repoRoot, '.env.orca-bridge.local') })
+process.env.EXPO_PUBLIC_ORCA_RELAY_TEST_VERSION =
+  process.env.ORCA_RELAY_TEST_VERSION || 'relay-test-1'
 const sharedRoot = path.resolve(projectRoot, '..', 'src', 'shared')
 const lowlightAllStub = path.join(
   projectRoot,

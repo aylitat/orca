@@ -9,6 +9,27 @@ const {
 } = require('node:fs')
 const { execFileSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
+
+// 自建环境：electron 下载经代理会 RequestError/502。本地已解包的 electron 与依赖同版本时默认直用，免联网。
+// ORCA_ELECTRON_DIST=0 强制走原下载；设为任意路径可覆盖为自定义 electron 目录。
+function resolveElectronDist() {
+  const override = process.env.ORCA_ELECTRON_DIST
+  if (override === '0') return undefined
+  if (override) return override
+  try {
+    const dist = resolve(__dirname, '..', 'node_modules', 'electron', 'dist')
+    const binary =
+      process.platform === 'win32'
+        ? 'electron.exe'
+        : process.platform === 'darwin'
+          ? 'Electron.app/Contents/MacOS/Electron'
+          : 'electron'
+    return existsSync(join(dist, binary)) ? dist : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
   applyMacHelperFolderUsageDescriptions
@@ -344,6 +365,9 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 module.exports = {
   appId,
   productName: 'Orca',
+  // 受限网络下 electron 下载会被代理掐断；本地 node_modules/electron/dist 已含同版本解包产物时默认直用，避免联网。
+  // 设 ORCA_ELECTRON_DIST=0 可强制走原有下载路径；设为路径可指定自定义 electron 目录。
+  ...(resolveElectronDist() ? { electronDist: resolveElectronDist() } : {}),
   protocols: [{ name: 'Orca', schemes: ['orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
