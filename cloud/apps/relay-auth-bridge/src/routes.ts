@@ -13,6 +13,7 @@ import { bridgeCapabilities } from './capabilities.js'
 import type { BridgeConfig } from './config.js'
 import type { CodeStore } from './code-store.js'
 import { b64url } from './keys.js'
+import { idempotentRefresh } from './refresh-idempotent.js'
 import { deriveRelayHostId, issueRelayToken } from './relay-token.js'
 import { sessionResponse } from './session.js'
 
@@ -193,7 +194,10 @@ export function createBridgeApp(deps: BridgeDependencies): Hono {
       return fail(c, 400, 'missing_refresh_token')
     }
     try {
-      const tokens = await authCenterRefresh(config, body.refreshToken)
+      const tokens = await idempotentRefresh(
+        (token) => authCenterRefresh(config, token),
+        body.refreshToken
+      )
       const userId = decodeTokenSub(tokens.accessToken)
       return userId ? c.json(sessionResponse(tokens, userId)) : fail(c, 502, 'invalid_auth_center_token')
     } catch {
@@ -224,7 +228,10 @@ export function createBridgeApp(deps: BridgeDependencies): Hono {
       return fail(c, 400, 'missing_refresh_token')
     }
     try {
-      const tokens = await authCenterRefresh(config, body.refreshToken)
+      const tokens = await idempotentRefresh(
+        (token) => authCenterRefresh(config, token),
+        body.refreshToken
+      )
       const userId = decodeTokenSub(tokens.accessToken)
       return userId ? c.json(sessionResponse(tokens, userId)) : fail(c, 502, 'invalid_auth_center_token')
     } catch {
@@ -238,7 +245,10 @@ export function createBridgeApp(deps: BridgeDependencies): Hono {
       return fail(c, 400, 'missing_refresh_token')
     }
     try {
-      const tokens = await authCenterRefresh(config, body.refreshToken)
+      const tokens = await idempotentRefresh(
+        (token) => authCenterRefresh(config, token),
+        body.refreshToken
+      )
       const userId = decodeTokenSub(tokens.accessToken)
       if (!userId) return fail(c, 502, 'invalid_auth_center_token')
       const session = sessionResponse(tokens, userId)

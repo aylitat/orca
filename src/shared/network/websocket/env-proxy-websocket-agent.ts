@@ -32,6 +32,15 @@ const SECURE_PROXY_ENV_KEYS = ['https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_P
 const PLAIN_PROXY_ENV_KEYS = ['http_proxy', 'HTTP_PROXY', 'all_proxy', 'ALL_PROXY'] as const
 const ALL_PROXY_ENV_KEYS = [...SECURE_PROXY_ENV_KEYS, 'http_proxy', 'HTTP_PROXY'] as const
 const ALLOWED_TARGET_PROTOCOLS = new Set(['wss:', 'ws:', 'https:', 'http:'])
+// 自建 relay/bridge 走直连：长连接 WSS 经本地代理会被掐断（1006 反复重连）。
+// 不依赖 shell 的 NO_PROXY（打包版读不到我们的 env 文件），代码层强制绕过代理。
+const ALWAYS_DIRECT_HOST_SUFFIXES = ['hisdonkey.com']
+function isAlwaysDirectHost(host: string): boolean {
+  const normalized = host.trim().toLowerCase().replace(/\.$/, '')
+  return ALWAYS_DIRECT_HOST_SUFFIXES.some(
+    (suffix) => normalized === suffix || normalized.endsWith(`.${suffix}`)
+  )
+}
 
 type WebSocketClientOptions = ClientOptions & ClientRequestArgs
 
@@ -69,6 +78,9 @@ export function resolveEnvProxyForUrl(
     return null
   }
   const targetHost = unbracketHost(parsedTarget.hostname)
+  if (isAlwaysDirectHost(targetHost)) {
+    return null
+  }
   const targetPort = parseExplicitPort(parsedTarget.port, isSecure ? 443 : 80)
   const rawNoProxy = env.no_proxy?.trim() || env.NO_PROXY?.trim() || ''
   const bypassRules = normalizeProxyBypassRules(rawNoProxy.replace(/\s+/g, ','))
